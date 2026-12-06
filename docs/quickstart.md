@@ -18,8 +18,12 @@ pip install foreledger
 (Working from a clone instead? `pip install -e .` from the repo root does the
 same.)
 
-Prefer to see it run before reading on? `python examples/quickstart.py`
-builds a synthetic two-model archive and renders the accuracy curves.
+Prefer to see it run before reading on? The
+[README quick start](../README.md#quick-start) has a complete example you can
+run after installing the package. From a source checkout,
+`python examples/quickstart.py` builds a synthetic two-model archive and
+prints accuracy curves as text charts (and saves a PNG if `matplotlib` is
+installed).
 
 ## 2. Create (or open) an archive
 

@@ -54,26 +54,68 @@ that quietly reads as perfect accuracy.
 
 ## Quick start
 
+Requires Python ≥ 3.11. Install the package:
+
 ```bash
 pip install foreledger
-python examples/quickstart.py   # full demo on synthetic data, zero config
 ```
 
+Save the following as `first_forecast.py` and run `python first_forecast.py`.
+It creates a local archive in `./forecast_ledger` using two days of synthetic
+predictions and actuals:
+
 ```python
+import pandas as pd
+
 from foreledger import ForecastArchive
 
 archive = ForecastArchive("./forecast_ledger")
 
-# after every forecast run:
-archive.ingest(predictions_df, model_id="prophet", model_version="2.1")
+predictions = pd.DataFrame(
+    {
+        "series_id": ["store_A", "store_A"],
+        "target": pd.to_datetime(["2026-06-02", "2026-06-03"]),
+        "value": [105.0, 112.0],
+    }
+)
+archive.ingest(
+    predictions,
+    model_id="baseline",
+    model_version="v1",
+    origin="2026-06-01",
+)
 
-# as actuals arrive (revisions welcome):
-archive.register_actuals(actuals_df, source="warehouse")
+actuals = predictions.assign(value=[101.0, 106.0])
+archive.register_actuals(actuals, source="demo", recorded_at="2026-06-04")
 
-# the payoff:
-curve = archive.accuracy_curve(metric="MAE", model_id="prophet", model_version="2.1")
-print(curve.to_frame())
+curve = archive.accuracy_curve(metric="MAE", model_id="baseline", model_version="v1")
+cols = ["horizon", "value", "n", "n_missing_actuals", "status"]
+print(curve.to_frame()[cols].to_string(index=False))
 ```
+
+Expected output:
+
+```text
+ horizon  value  n  n_missing_actuals status
+       1    4.0  1                  0     ok
+       2    6.0  1                  0     ok
+```
+
+The one-day-ahead forecast missed by 4 units; the two-day-ahead forecast
+missed by 6. Both have actuals, so their status is `ok`. Missing actuals
+are counted explicitly and produce `partial` or `insufficient` results.
+
+For the larger two-model demo with accuracy curves, clone the repository
+and run from its root:
+
+```bash
+git clone https://github.com/mbagalman/Foreledger.git
+cd Foreledger
+pip install -e .
+python examples/quickstart.py
+```
+
+The demo prints text charts; install `matplotlib` if you also want a PNG.
 
 **[Read the full quick-start guide →](https://github.com/mbagalman/Foreledger/blob/main/docs/quickstart.md)**
 
