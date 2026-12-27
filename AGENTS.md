@@ -54,13 +54,12 @@ Verbatim from `docs/internal/implementation-plan-forecast-archive.md` (Agent exe
 - Add or modify a storage backend or its SQL dialect under the backend seam (e.g., the Snowflake backend).
 - Modify CI workflows under `.github/workflows/`.
 - Publish to TestPyPI.
+- Create or push a git tag / GitHub Release, and publish to production PyPI (a GitHub release tagged `v<version>` triggers the PyPI publish). Approval is per release — an earlier go-ahead does not carry over to the next one.
 - Change the public API signature of any `ForecastArchive` method.
 - Modify this `AGENTS.md` file itself (owner approval required; record the approval in the commit message).
 
 **Prohibited:**
 - Force-push to `main`.
-- Create or push a git tag / GitHub Release.
-- Publish to production PyPI.
 - Generate, rotate, or read PyPI/CI/warehouse tokens or any secret.
 - Connect to or write against a user's production warehouse.
 - Delete or rewrite a user's archive / Parquet files.
