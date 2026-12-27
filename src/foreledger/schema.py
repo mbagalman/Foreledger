@@ -109,7 +109,7 @@ def to_timestamp(value: Any, field: str) -> pd.Timestamp:
             "ISO string (a number would be read as epoch nanoseconds)"
         )
     try:
-        ts = pd.Timestamp(value)
+        ts: pd.Timestamp = pd.Timestamp(value)
     except (ValueError, TypeError) as exc:
         raise ValidationError(f"{field} value {value!r} is not datetime-like") from exc
     if pd.isna(ts):

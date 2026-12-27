@@ -197,9 +197,7 @@ Things Foreledger handles that ad-hoc scoring scripts get wrong:
 ### How does accuracy decay with horizon?
 
 ```python
-result = archive.accuracy_at_horizon(
-    1, metric="MAE", model_id="prophet", model_version="2.1"
-)
+result = archive.accuracy_at_horizon(1, metric="MAE", model_id="prophet", model_version="2.1")
 print(result.value, result.n, result.n_missing_actuals, result.status)
 
 curve = archive.accuracy_curve(metric="MAE", model_id="prophet", model_version="2.1")
@@ -214,9 +212,7 @@ own (step 7).
 ### Score against latest or official truth?
 
 ```python
-strict = archive.accuracy_at_horizon(
-    1, basis="official", model_id="prophet", model_version="2.1"
-)
+strict = archive.accuracy_at_horizon(1, basis="official", model_id="prophet", model_version="2.1")
 print(strict.status, strict.n, strict.n_missing_actuals)
 
 filled = archive.accuracy_at_horizon(
@@ -325,8 +321,7 @@ def pinball_p90(forecast: np.ndarray, actual: np.ndarray) -> float:
 
 
 archive.register_metric("pinball90", pinball_p90, summarizable=True)
-print(archive.accuracy_at_horizon(1, metric="pinball90",
-                                  model_id="prophet", model_version="2.1"))
+print(archive.accuracy_at_horizon(1, metric="pinball90", model_id="prophet", model_version="2.1"))
 ```
 
 The arrays arrive in a documented, deterministic order — sorted by

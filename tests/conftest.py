@@ -26,7 +26,7 @@ MODELS = {
 
 
 def true_value(series: str, target: pd.Timestamp) -> float:
-    return 50.0 + 10.0 * SERIES.index(series) + 3.0 * math.sin(target.dayofyear / 5.0)
+    return 50.0 + 10.0 * SERIES.index(series) + 3.0 * math.sin(target.day_of_year / 5.0)
 
 
 def forecast_value(bias: float, series: str, origin: pd.Timestamp, target: pd.Timestamp) -> float:
