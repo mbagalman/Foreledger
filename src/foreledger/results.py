@@ -1,10 +1,6 @@
 """Typed result objects returned by the evaluation API.
 
-Coverage shortfalls are always explicit (three-state status, ADR-007
-amendment 2026-06-11): a scope with unscored forecasts is ``"partial"`` with
-the gap counted in ``n_missing_actuals``, and a scope where nothing could be
-scored is ``"insufficient"`` with ``value=None`` — never a silent zero/NaN
-that reads as perfect accuracy.
+Check status for coverage and n_missing_actuals for the size of any gap.
 """
 
 from __future__ import annotations

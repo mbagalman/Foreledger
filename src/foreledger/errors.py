@@ -78,10 +78,8 @@ class UnknownMetricError(ForecastArchiveError):
 class ReconciliationError(ForecastArchiveError):
     """The stored summary disagrees with a recomputation from raw.
 
-    This is a defect, never a tolerance (ADR-003). A *transient* inability to
-    capture a stable state under concurrent writers is a different condition
-    and raises :class:`ReconciliationConflict` instead, so a caller keying on
-    the exception type never mistakes contention for a data defect.
+    Retry concurrent write contention separately via
+    :class:`ReconciliationConflict`.
     """
 
 

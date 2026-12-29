@@ -92,11 +92,10 @@ class ForecastArchive:
     Parameters
     ----------
     store:
-        Directory for the archive (created if missing/empty). An existing
-        non-archive directory raises :class:`StoreFormatError` — the library
-        never silently re-initializes.
+        Path to an archive, a new directory or an empty directory.
+        Unrelated contents raise :class:`StoreFormatError`.
     backend:
-        Only ``"duckdb"`` ships in v1; ``"snowflake"`` is the v1.1 fast-follow.
+        Use ``"duckdb"`` for local storage.
     source_priority:
         Ordered source labels (highest first) used to resolve same-timestamp
         actual conflicts.
@@ -328,7 +327,7 @@ class ForecastArchive:
         origin: Any | None = None,
         on_conflict: str = "error",
     ) -> IngestResult:
-        """Atomically append one or more forecast runs (one per distinct origin).
+        """Atomically append one or more forecast runs (one per series and origin).
 
         Parameters
         ----------
@@ -355,9 +354,9 @@ class ForecastArchive:
 
         Notes
         -----
-        The append is all-or-nothing: a failure mid-call leaves the archive at
-        its pre-call state. Re-ingesting identical data is a no-op, and a
-        different model/version always adds rows — parallel versions coexist.
+        Each series and origin defines a run within a model version.
+        The batch commits atomically. Identical replays are skipped.
+        :class:`PartialCommitError` means the data already committed.
         """
         canonical = canonicalize_forecasts(frame, mapping, model_id, model_version, origin)
         with self._lock():
@@ -641,8 +640,8 @@ class ForecastArchive:
         return {str(k): str(v) for k, v in loaded.items()}
 
     def register_metric(self, name: str, fn: MetricFn, summarizable: bool = True) -> None:
-        """Register a custom metric per the protocol (ADR-004); summarizable
-        metrics are precomputed into the summary like built-ins."""
+        """Register a trusted callable taking forecast and actual arrays.
+        Set ``summarizable=False`` to evaluate only at query time."""
         self._registry.register(name, fn, summarizable=summarizable)
         self._refresh_summary_after_write()
 
@@ -936,14 +935,8 @@ class ForecastArchive:
     def rebuild_summary(self) -> None:
         """Recompute the disposable summary from raw and store it.
 
-        Computed from one evaluation snapshot (so the frame and its validity
-        token always describe the same state) and published under the store
-        lock only if that snapshot is still the current state — see
-        :meth:`_publish_summary`. A discarded publication retries from a
-        fresh snapshot a couple of times: the state can move not only via a
-        concurrent commit but also via this very recompute (a metric timing
-        out mid-build quarantines itself, which changes the token), and the
-        retry converges because the second pass computes under the new state.
+        Run this to refresh cached results manually. Writes normally
+        refresh them automatically.
         """
         for _ in range(3):
             snap = self._evaluation_snapshot()
@@ -986,15 +979,9 @@ class ForecastArchive:
     def reconcile(self) -> None:
         """Assert the stored summary equals a fresh recomputation from raw.
 
-        Divergence is a defect (ADR-003); raises :class:`ReconciliationError`.
-        A summary that is merely absent or stale (e.g. after a crashed
-        refresh) is rebuilt instead — staleness is recoverable by design;
-        disagreement at the same raw state is not. If concurrent writers keep
-        moving the state so no single state can be audited, this raises the
-        transient :class:`ReconciliationConflict` (not a defect — retry when
-        writes settle) rather than a false all-clear. As the deep-audit
-        entrypoint, this also verifies the full content hash of every
-        committed segment (queries only probe size/mtime).
+        Verify content hashes and rebuild a missing or stale summary.
+        A disagreement raises :class:`ReconciliationError`. Retry
+        :class:`ReconciliationConflict` when concurrent writes settle.
         """
         self._verify_committed_segments()
         # manifests BEFORE journal: a writer journals before its manifest
@@ -1162,12 +1149,9 @@ class ForecastArchive:
 
         Returns
         -------
-        AccuracyResult with a three-state status (ADR-007 amendment
-        2026-06-11): ``"ok"`` — every forecast in scope was scored;
-        ``"partial"`` — a value over the covered pairs, with unscored
-        forecasts counted in ``n_missing_actuals``; ``"insufficient"`` —
-        nothing in scope could be scored (``value`` is ``None``). Missing
-        actuals never read as a silent zero/NaN.
+        An AccuracyResult with status ``"ok"`` for full actuals coverage,
+        ``"partial"`` for a value with gaps, or ``"insufficient"`` when
+        no value can be computed.
         """
         return self._evaluator.accuracy_at_horizon(
             h,
@@ -1222,8 +1206,8 @@ class ForecastArchive:
     ) -> pd.DataFrame:
         """Compare listed ``(model_id, model_version)`` pairs at one horizon.
 
-        All pairs are evaluated over the same scope, so each row's value
-        equals the scoped single-model :meth:`accuracy_at_horizon`. For any
+        Each pair uses the same filters but may cover different targets.
+        Check the sample count and status before comparing. For any
         listed version whose model has a champion — persisted via
         :meth:`set_champion` or passed via ``champion=`` — the row carries
         ``delta_vs_champion`` (negative means better on error metrics).
@@ -1279,13 +1263,9 @@ class ForecastArchive:
     ) -> pd.DataFrame:
         """The current record of all runs with origin on or before ``origin``.
 
-        An origin-time filter over the archive's current state (tech spec
-        FR-4.1), optionally scoped to a model/version/series. No leakage:
-        rows from later-origin runs can never appear — the guarantee honest
-        backtests need. It is *not* a transaction-time replay: an explicit
-        ``on_conflict="overwrite"`` revises what this returns for past
-        origins (supersession is recorded in the run manifest, and
-        ``ingested_at`` is retained for a future transaction-time surface).
+        A date alone means midnight. Later backfills and overwrites of
+        earlier origins appear here. This cannot reconstruct what was
+        stored at the cutoff.
         """
         return self._evaluator.as_of(
             origin, model_id=model_id, model_version=model_version, series=series

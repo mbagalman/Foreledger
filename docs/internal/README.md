@@ -1,8 +1,8 @@
 # Internal project documentation
 
-Design-time and contributor-facing artifacts. Library users want the
-[quickstart guide](../quickstart.md) and the top-level [README](../../README.md)
-instead; nothing here is needed to use Foreledger.
+For setup, test commands and documentation checks, see
+[Contributing](../../CONTRIBUTING.md). Library users can start with the
+[user guide](../README.md).
 
 | Document | What it is |
 |---|---|

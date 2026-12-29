@@ -6,12 +6,10 @@ log, and answers the questions production forecasting teams actually ask:
 
 - How accurate are we at each horizon? (``accuracy_at_horizon`` / ``accuracy_curve``)
 - Which model/version wins, and by how much vs. the champion? (``compare_models``)
-- What did we know at the time? (``as_of`` — no hindsight leakage)
+- Which current forecasts have origins up to a cutoff? (``as_of``)
 
-Start with :class:`ForecastArchive`; everything else hangs off it. See
-``docs/quickstart.md`` for a guided tour and ``AGENTS.md`` +
-``docs/internal/`` for architecture decisions (ADR-001..007) and the
-phased plan.
+Start with :class:`ForecastArchive`. For a walkthrough see
+https://github.com/mbagalman/Foreledger/blob/main/docs/quickstart.md
 """
 
 from .archive import ForecastArchive
